@@ -1,0 +1,524 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== Primitives ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'amani.mchugh@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStringList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is string);
+    }
+
+    function isMapList(val, maxSize) {
+      return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is map);
+    }
+
+    // ==================== Validation Blueprints ====================
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'whatsapp', 'displayName', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'phone', 'whatsapp', 'displayName', 'photoURL', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == uid &&
+        data.email is string && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.whatsapp is string && data.whatsapp.size() <= 40 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessProfile(data, uid) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'name', 'kind', 'country', 'city', 'web', 'about', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'visibility', 'name', 'kind', 'country', 'city', 'web', 'about', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        data.visibility == 'public' &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.kind in ['sme', 'distributor', 'collector', 'repairer', 'recycler', 'ngo', 'individual'] &&
+        data.country is string && data.country.size() >= 1 && data.country.size() <= 60 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        data.web is string && data.web.size() <= 300 &&
+        data.about is string && data.about.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidListingsBucket(data, uid) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'items', 'deals', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'visibility', 'items', 'deals', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        data.visibility == 'public' &&
+        isMapList(data.items, 100) &&
+        isMapList(data.deals, 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEventsBucket(data, uid) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'items', 'going', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'visibility', 'items', 'going', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        data.visibility == 'public' &&
+        isMapList(data.items, 50) &&
+        isStringList(data.going, 300) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPostsBucket(data, uid) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'items', 'liked', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'visibility', 'items', 'liked', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        data.visibility == 'public' &&
+        isMapList(data.items, 100) &&
+        isStringList(data.liked, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReviewsBucket(data, uid) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'items', 'confirms', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'visibility', 'items', 'confirms', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        data.visibility == 'public' &&
+        isMapList(data.items, 200) &&
+        isStringList(data.confirms, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForumBucket(data, uid) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'items', 'replies', 'liked', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'visibility', 'items', 'replies', 'liked', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        data.visibility == 'public' &&
+        isMapList(data.items, 100) &&
+        isMapList(data.replies, 300) &&
+        isStringList(data.liked, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDirectMessage(data, msgId) {
+      return data.keys().hasAll(['id', 'fromUid', 'toUid', 'participants', 'lk', 'text', 'k', 'del', 'at', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'fromUid', 'toUid', 'participants', 'lk', 'text', 'k', 'd', 'del', 'at', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == msgId &&
+        isValidId(data.fromUid) &&
+        isValidId(data.toUid) &&
+        data.fromUid != data.toUid &&
+        data.participants is list &&
+        data.participants.size() == 2 &&
+        data.fromUid in data.participants &&
+        data.toUid in data.participants &&
+        data.lk is string && data.lk.size() <= 200 &&
+        data.text is string && data.text.size() <= 2000 &&
+        data.k in ['', 'offer', 'pickup', 'photo', 'contact', 'resp'] &&
+        (!('d' in data) || data.d is map) &&
+        data.del is bool &&
+        data.at is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidThreadRead(data) {
+      return data.keys().hasAll(['readerUid', 'otherUid', 'participants', 'reads', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['readerUid', 'otherUid', 'participants', 'reads', 'createdAt', 'updatedAt']) &&
+        isValidId(data.readerUid) &&
+        isValidId(data.otherUid) &&
+        data.readerUid != data.otherUid &&
+        data.participants is list &&
+        data.participants.size() == 2 &&
+        data.readerUid in data.participants &&
+        data.otherUid in data.participants &&
+        data.reads is map &&
+        data.reads.keys().size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrefs(data, uid) {
+      return data.keys().hasAll(['ownerId', 'saved', 'lastRead', 'lastSeen', 'searches', 'blocked', 'read', 'res', 'follow', 'archived', 'fseen', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'saved', 'lastRead', 'lastSeen', 'searches', 'blocked', 'read', 'res', 'follow', 'archived', 'fseen', 'quizBest', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        isStringList(data.saved, 500) &&
+        data.lastRead is map && data.lastRead.keys().size() <= 500 &&
+        data.lastSeen is number &&
+        isMapList(data.searches, 50) &&
+        isStringList(data.blocked, 200) &&
+        isStringList(data.read, 100) &&
+        isStringList(data.res, 200) &&
+        isStringList(data.follow, 200) &&
+        isStringList(data.archived, 300) &&
+        data.fseen is map && data.fseen.keys().size() <= 300 &&
+        (!('quizBest' in data) || (data.quizBest is number && data.quizBest >= 0 && data.quizBest <= 100)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReportsBucket(data, uid) {
+      return data.keys().hasAll(['ownerId', 'items', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'items', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == uid &&
+        isMapList(data.items, 200) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data, mediaId) {
+      return data.keys().hasAll(['id', 'ownerId', 'visibility', 'mimeType', 'dataUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'visibility', 'mimeType', 'dataUrl', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.id == mediaId &&
+        isValidId(data.ownerId) &&
+        data.visibility == 'public' &&
+        data.mimeType in ['image/jpeg', 'image/webp', 'image/png'] &&
+        data.dataUrl is string && data.dataUrl.size() >= 20 && data.dataUrl.size() <= 350000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidModState(data) {
+      return data.keys().hasAll(['visibility', 'hidden', 'verified', 'suspended', 'resolved', 'locked', 'log', 'ann', 'updatedAt']) &&
+        data.keys().hasOnly(['visibility', 'hidden', 'verified', 'suspended', 'resolved', 'locked', 'log', 'ann', 'updatedAt']) &&
+        data.visibility == 'public' &&
+        isStringList(data.hidden, 1000) &&
+        isStringList(data.verified, 1000) &&
+        isStringList(data.suspended, 1000) &&
+        isStringList(data.resolved, 1000) &&
+        isStringList(data.locked, 1000) &&
+        isMapList(data.log, 300) &&
+        (data.ann == null || data.ann is map) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeedState(data) {
+      return data.keys().hasAll(['visibility', 'items', 'hidden', 'by', 'updatedAt']) &&
+        data.keys().hasOnly(['visibility', 'items', 'hidden', 'by', 'updatedAt']) &&
+        data.visibility == 'public' &&
+        isMapList(data.items, 400) &&
+        isStringList(data.hidden, 400) &&
+        data.by is string && data.by.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    // ==================== Collection Rules ====================
+
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming()) &&
+        incoming().uid == uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /users/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidPrivateUser(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidPrivateUser(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'whatsapp', 'displayName', 'photoURL', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /profiles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || (resource != null && existing().visibility == 'public') || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidBusinessProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidBusinessProfile(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'kind', 'country', 'city', 'web', 'about', 'visibility', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /listings/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || (resource != null && existing().visibility == 'public') || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidListingsBucket(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidListingsBucket(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'deals', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /events/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || (resource != null && existing().visibility == 'public') || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidEventsBucket(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidEventsBucket(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'going', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /posts/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || (resource != null && existing().visibility == 'public') || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidPostsBucket(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidPostsBucket(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'liked', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /reviews/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || (resource != null && existing().visibility == 'public') || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidReviewsBucket(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidReviewsBucket(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'confirms', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /forum/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || (resource != null && existing().visibility == 'public') || isAdmin());
+      allow list: if existing().visibility == 'public' || isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidForumBucket(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidForumBucket(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'replies', 'liked', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /directMessages/{msgId} {
+      allow get: if isVerified() && isValidId(msgId) && ((resource != null && request.auth.uid in existing().participants) || isAdmin());
+      allow list: if isVerified() && (request.auth.uid in existing().participants || isAdmin());
+      allow create: if isVerified() && isValidId(msgId) &&
+        isValidDirectMessage(incoming(), msgId) &&
+        incoming().fromUid == request.auth.uid &&
+        incoming().del == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/profiles/$(incoming().toUid));
+      allow update: if isVerified() && isValidId(msgId) && isValidDirectMessage(incoming(), msgId) &&
+        incoming().id == existing().id &&
+        incoming().fromUid == existing().fromUid &&
+        incoming().toUid == existing().toUid &&
+        incoming().participants == existing().participants &&
+        incoming().at == existing().at &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            // Action: Sender soft-deletes own message (terminal state locking: cannot modify once del == true)
+            existing().fromUid == request.auth.uid &&
+            existing().del == false &&
+            incoming().del == true &&
+            incoming().text == '' &&
+            incoming().k == '' &&
+            !('d' in incoming()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['del', 'text', 'k', 'd', 'updatedAt'])
+          ) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(msgId);
+    }
+
+    match /threadReads/{readId} {
+      allow get: if isVerified() && isValidId(readId) && (
+        (resource != null && request.auth.uid in existing().participants) ||
+        readId.matches('^' + request.auth.uid + '__[a-zA-Z0-9_\\-]+$') ||
+        isAdmin()
+      );
+      allow list: if isVerified() && (request.auth.uid in existing().participants || isAdmin());
+      allow create: if isVerified() && isValidId(readId) &&
+        isValidThreadRead(incoming()) &&
+        incoming().readerUid == request.auth.uid &&
+        readId == request.auth.uid + '__' + incoming().otherUid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/profiles/$(incoming().otherUid));
+      allow update: if isVerified() && isValidId(readId) && isValidThreadRead(incoming()) &&
+        incoming().readerUid == existing().readerUid &&
+        incoming().otherUid == existing().otherUid &&
+        incoming().participants == existing().participants &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (existing().readerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['reads', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(readId) && (existing().readerUid == request.auth.uid || isAdmin());
+    }
+
+    match /prefs/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidUserPrefs(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidUserPrefs(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['saved', 'lastRead', 'lastSeen', 'searches', 'blocked', 'read', 'res', 'follow', 'archived', 'fseen', 'quizBest', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+    }
+
+    match /reports/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid) &&
+        isValidReportsBucket(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(uid) && isValidReportsBucket(incoming(), uid) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(uid) && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId) && ((resource != null && (existing().visibility == 'public' || isOwner(existing().ownerId))) || isAdmin());
+      allow list: if isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(mediaId) &&
+        isValidMediaAsset(incoming(), mediaId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(mediaId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /mod/{docId} {
+      allow get: if isValidId(docId) && docId == 'state';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && docId == 'state' &&
+        isValidModState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && docId == 'state' &&
+        isValidModState(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['hidden', 'verified', 'suspended', 'resolved', 'locked', 'log', 'ann', 'visibility', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /feeds/{docId} {
+      allow get: if isValidId(docId) && docId == 'state';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && docId == 'state' &&
+        isValidFeedState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && docId == 'state' &&
+        isValidFeedState(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['items', 'hidden', 'by', 'visibility', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

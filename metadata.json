@@ -1,0 +1,6 @@
+{
+  "name": "E-Waste Link",
+  "description": "Multilingual e-waste marketplace, business directory, real-time messaging hub, and off-grid solar knowledge center for West and Central Africa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,642 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized platform administrator record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt", "updatedAt"]
+    },
+    "PrivateUser": {
+      "title": "PrivateUser",
+      "description": "Strictly private user account and contact PII isolated from public directory profiles.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phone", "whatsapp", "displayName", "photoURL", "createdAt", "updatedAt"]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Public business directory profile for E-Waste Link members (no personal PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["sme", "distributor", "collector", "repairer", "recycler", "ngo", "individual"]
+        },
+        "country": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "web": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "visibility", "name", "kind", "country", "city", "web", "about", "createdAt", "updatedAt"]
+    },
+    "ListingsBucket": {
+      "title": "ListingsBucket",
+      "description": "Per-member marketplace listings and completed deals document.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 100 listing objects."
+        },
+        "deals": {
+          "type": "array",
+          "description": "Bounded array of up to 200 completed deal objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "visibility", "items", "deals", "createdAt", "updatedAt"]
+    },
+    "EventsBucket": {
+      "title": "EventsBucket",
+      "description": "Per-member community events and RSVP keys.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 50 event objects."
+        },
+        "going": {
+          "type": "array",
+          "description": "Bounded array of up to 300 event keys."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "visibility", "items", "going", "createdAt", "updatedAt"]
+    },
+    "PostsBucket": {
+      "title": "PostsBucket",
+      "description": "Per-member community tips and likes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 100 tip objects."
+        },
+        "liked": {
+          "type": "array",
+          "description": "Bounded array of up to 500 liked tip keys."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "visibility", "items", "liked", "createdAt", "updatedAt"]
+    },
+    "ReviewsBucket": {
+      "title": "ReviewsBucket",
+      "description": "Per-member reviews written and confirmed deal keys.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 200 review objects."
+        },
+        "confirms": {
+          "type": "array",
+          "description": "Bounded array of up to 500 confirmed deal keys."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "visibility", "items", "confirms", "createdAt", "updatedAt"]
+    },
+    "ForumBucket": {
+      "title": "ForumBucket",
+      "description": "Per-member discussion forum topics, replies, and likes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 100 topic objects."
+        },
+        "replies": {
+          "type": "array",
+          "description": "Bounded array of up to 300 reply objects."
+        },
+        "liked": {
+          "type": "array",
+          "description": "Bounded array of up to 500 liked topic or reply keys."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "visibility", "items", "replies", "liked", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Participant-isolated 1-to-1 direct message between two members.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fromUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participants": {
+          "type": "array",
+          "description": "Exactly 2 UIDs: [fromUid, toUid]."
+        },
+        "lk": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "k": {
+          "type": "string",
+          "enum": ["", "offer", "pickup", "photo", "contact", "resp"]
+        },
+        "d": {
+          "type": "object"
+        },
+        "del": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "fromUid", "toUid", "participants", "lk", "text", "k", "del", "at", "createdAt", "updatedAt"]
+    },
+    "ThreadReadReceipt": {
+      "title": "ThreadReadReceipt",
+      "description": "Participant-isolated read receipt map shared only between two conversation partners.",
+      "type": "object",
+      "properties": {
+        "readerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "otherUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participants": {
+          "type": "array",
+          "description": "Exactly 2 UIDs: [readerUid, otherUid]."
+        },
+        "reads": {
+          "type": "object",
+          "description": "Map of thread hash keys to last-read timestamps."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["readerUid", "otherUid", "participants", "reads", "createdAt", "updatedAt"]
+    },
+    "UserPrefs": {
+      "title": "UserPrefs",
+      "description": "Private user preferences, saved listings, saved searches, blocked users, and guide reading progress.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saved": {
+          "type": "array"
+        },
+        "lastRead": {
+          "type": "object"
+        },
+        "lastSeen": {
+          "type": "number"
+        },
+        "searches": {
+          "type": "array"
+        },
+        "blocked": {
+          "type": "array"
+        },
+        "read": {
+          "type": "array"
+        },
+        "res": {
+          "type": "array"
+        },
+        "follow": {
+          "type": "array"
+        },
+        "archived": {
+          "type": "array"
+        },
+        "fseen": {
+          "type": "object"
+        },
+        "quizBest": {
+          "type": "number",
+          "description": "Best quiz score percentage (0-100) synced across devices."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "saved", "lastRead", "lastSeen", "searches", "blocked", "read", "res", "follow", "archived", "fseen", "createdAt", "updatedAt"]
+    },
+    "ReportsBucket": {
+      "title": "ReportsBucket",
+      "description": "Moderation reports submitted by a member; readable only by submitter and admins.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array of up to 200 report objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "items", "createdAt", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Compressed image thumbnail uploaded by a member for listings or messages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/webp", "image/png"]
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 350000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "visibility", "mimeType", "dataUrl", "createdAt", "updatedAt"]
+    },
+    "ModState": {
+      "title": "ModState",
+      "description": "Platform moderation state (verified accounts, hidden items, suspended users, announcements, audit log).",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "hidden": {
+          "type": "array"
+        },
+        "verified": {
+          "type": "array"
+        },
+        "suspended": {
+          "type": "array"
+        },
+        "resolved": {
+          "type": "array"
+        },
+        "locked": {
+          "type": "array"
+        },
+        "log": {
+          "type": "array"
+        },
+        "ann": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["visibility", "hidden", "verified", "suspended", "resolved", "locked", "log", "updatedAt"]
+    },
+    "FeedState": {
+      "title": "FeedState",
+      "description": "Admin-managed sector news and event feed imports.",
+      "type": "object",
+      "properties": {
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "items": {
+          "type": "array"
+        },
+        "hidden": {
+          "type": "array"
+        },
+        "by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["visibility", "items", "hidden", "by", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Platform administrator authorization records."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/PrivateUser" },
+      "description": "Private user account records and personal contact PII."
+    },
+    "/profiles/{uid}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "Public business directory profiles."
+    },
+    "/listings/{uid}": {
+      "schema": { "$ref": "#/entities/ListingsBucket" },
+      "description": "Per-member marketplace listings and completed deals."
+    },
+    "/events/{uid}": {
+      "schema": { "$ref": "#/entities/EventsBucket" },
+      "description": "Per-member community events and RSVPs."
+    },
+    "/posts/{uid}": {
+      "schema": { "$ref": "#/entities/PostsBucket" },
+      "description": "Per-member community tips and likes."
+    },
+    "/reviews/{uid}": {
+      "schema": { "$ref": "#/entities/ReviewsBucket" },
+      "description": "Per-member reviews and deal confirmations."
+    },
+    "/forum/{uid}": {
+      "schema": { "$ref": "#/entities/ForumBucket" },
+      "description": "Per-member discussion forum topics, replies, and likes."
+    },
+    "/directMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Participant-isolated 1-to-1 direct messages."
+    },
+    "/threadReads/{readId}": {
+      "schema": { "$ref": "#/entities/ThreadReadReceipt" },
+      "description": "Participant-isolated thread read receipts."
+    },
+    "/prefs/{uid}": {
+      "schema": { "$ref": "#/entities/UserPrefs" },
+      "description": "Private user preferences, saved items, and reading progress."
+    },
+    "/reports/{uid}": {
+      "schema": { "$ref": "#/entities/ReportsBucket" },
+      "description": "Member-submitted moderation reports."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Compressed uploaded photo thumbnails for listings and messages."
+    },
+    "/mod/{docId}": {
+      "schema": { "$ref": "#/entities/ModState" },
+      "description": "Global moderation state document (mod/state)."
+    },
+    "/feeds/{docId}": {
+      "schema": { "$ref": "#/entities/FeedState" },
+      "description": "Admin-managed sector event and news feeds (feeds/state)."
+    }
+  }
+}
